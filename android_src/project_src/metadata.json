@@ -1,0 +1,6 @@
+{
+  "name": "Gharb Share",
+  "description": "تطبيق غارب شار (Gharb Share) - نقل ملفات فائق السرعة آمن وخصوصي يعمل بدون إنترنت لجميع الهواتف والآيفون والكمبيوتر.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

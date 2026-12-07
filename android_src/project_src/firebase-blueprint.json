@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "User": {
+      "path": "users/{userId}",
+      "fields": {
+        "userId": "string",
+        "deviceName": "string",
+        "email": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "TransferHistory": {
+      "path": "users/{userId}/transfers/{transferId}",
+      "fields": {
+        "id": "string",
+        "fileName": "string",
+        "fileSize": "number",
+        "isOutgoing": "boolean",
+        "status": "string",
+        "timestamp": "number",
+        "createdAt": "timestamp"
+      }
+    }
+  }
+}

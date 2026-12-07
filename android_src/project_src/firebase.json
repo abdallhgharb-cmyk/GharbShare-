@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-android-supersha-69b427c6-d8d2-4286-a451-45d78f659871",
+      "rules": "firestore.rules"
+    }
+  ]
+}

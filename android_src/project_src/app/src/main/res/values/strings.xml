@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">غارب شار - Gharb Share</string>
+    <string name="tagline">آمن وخصوصي • يعمل بدون إنترنت • نقل سريع</string>
+    <string name="send">إرسال (Send)</string>
+    <string name="receive">استلام (Receive)</string>
+    <string name="web_share">مشاركة ويب / آيفون (iOS &amp; PC)</string>
+    <string name="history">السجل (History)</string>
+    <string name="apps">التطبيقات (Apps)</string>
+    <string name="photos">الصور (Photos)</string>
+    <string name="videos">الفيديوهات (Videos)</string>
+    <string name="music">الصوتيات (Music)</string>
+    <string name="docs">المستندات (Docs)</string>
+    <string name="all_files">الملفات (Files)</string>
+    <string name="transfer_speed">سرعة النقل</string>
+    <string name="files_selected">ملفات محددة</string>
+    <string name="scan_qr">امسح رمز QR للاتصال</string>
+    <string name="receiver_ready">جاهز للاستلام من أي جهاز</string>
+    <string name="ios_ready_msg">متوافق مع آيفون وجميع المتصفحات بدون برامج</string>
+    <string name="compatible_apps">متوافق مع زابيا، شيرت، شرمي، ايزي شار</string>
+    <string name="cancel">إلغاء</string>
+    <string name="done">تم</string>
+    <string name="open_file">فتح الملف</string>
+</resources>
