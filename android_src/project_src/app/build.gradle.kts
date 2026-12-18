@@ -15,6 +15,13 @@ android {
   // Compile with API 36 for AndroidX dependencies while targeting Android 15 (API 35) and supporting down to Android 5.0 (API 21)
   compileSdk = 36
 
+  // Netty ships the same index metadata in multiple JARs; it is not needed in the APK.
+  packaging {
+    resources {
+      excludes += "/META-INF/INDEX.LIST"
+    }
+  }
+
   defaultConfig {
     applicationId = "com.aistudio.supershare.krvwpx"
     // Full compatibility: Android 5.0 Lollipop (API 21) through Android 15 (API 35)
