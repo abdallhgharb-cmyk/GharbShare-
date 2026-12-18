@@ -138,7 +138,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
         try {
             manager.connect(ch, config, object : WifiP2pManager.ActionListener {
                 override fun onSuccess() {
-                    awaitGroupInfo { info ->
+                    awaitGroupInfo(onInfo = { info ->
                         val hostIp = info.groupOwnerAddress?.hostAddress
                         if (!hostIp.isNullOrBlank() && !info.isGroupOwner) {
                             val peer = PeerDevice(
@@ -155,7 +155,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                                 statusMessage = "اتصل Wi-Fi Direct لكن الجهاز المحلي أصبح مالك المجموعة؛ أعد المحاولة من هاتف الاستقبال"
                             )
                         }
-                    }
+                    })
                 }
 
                 override fun onFailure(reason: Int) {
