@@ -146,16 +146,6 @@ class TransferSender(
             )
             onTransferUpdate(record)
 
-            if (!hasSufficientLocalSpace(file.size)) {
-                onTransferUpdate(
-                    record.copy(
-                        status = TransferStatus.FAILED,
-                        errorMessage = "Insufficient local buffer space for large transfer"
-                    )
-                )
-                continue
-            }
-
             val fileSha256 = computeSha256(file)
             val bufferSize = selectAdaptiveBufferSize(file.size)
             val encodedName = URLEncoder.encode(file.name, "UTF-8")
