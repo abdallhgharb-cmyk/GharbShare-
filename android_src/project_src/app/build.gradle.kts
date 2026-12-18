@@ -18,7 +18,7 @@ android {
   // Netty ships the same index metadata in multiple JARs; it is not needed in the APK.
   packaging {
     resources {
-      excludes += "/META-INF/INDEX.LIST"
+      excludes += setOf("/META-INF/INDEX.LIST", "/META-INF/io.netty.versions.properties")
     }
   }
 
