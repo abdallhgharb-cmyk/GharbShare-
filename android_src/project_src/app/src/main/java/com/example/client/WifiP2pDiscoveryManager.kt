@@ -70,7 +70,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
         try {
             manager.discoverPeers(ch, object : WifiP2pManager.ActionListener {
                 override fun onSuccess() {
-                    queryPeers(manager, ch, onPeerDiscovered)
+                    queryPeers(manager, ch, onPeerDiscovered, attemptsLeft = 18)
                 }
 
                 override fun onFailure(reason: Int) {
@@ -211,7 +211,8 @@ class WifiP2pDiscoveryManager(private val context: Context) {
     private fun queryPeers(
         manager: WifiP2pManager,
         ch: WifiP2pManager.Channel,
-        onPeerDiscovered: (PeerDevice) -> Unit
+        onPeerDiscovered: (PeerDevice) -> Unit,
+        attemptsLeft: Int = 0
     ) {
         try {
             manager.requestPeers(ch) { peers ->
@@ -239,6 +240,11 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                             deviceType = "Wi-Fi Direct"
                         )
                     )
+                }
+                if (list.isEmpty() && attemptsLeft > 0) {
+                    mainHandler.postDelayed({
+                        queryPeers(manager, ch, onPeerDiscovered, attemptsLeft - 1)
+                    }, 700L)
                 }
             }
         } catch (e: Exception) {
