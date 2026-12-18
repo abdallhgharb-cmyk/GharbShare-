@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,19 +79,26 @@ fun SendRadarScreen(
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val qrScanLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
-                if (bitmap != null) {
-                    viewModel.decodeAndConnectQr(bitmap)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+    val qrCameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.navigateTo(com.example.model.ScreenType.QR_SCANNER)
+        } else {
+            android.widget.Toast.makeText(
+                context,
+                "يلزم السماح باستخدام الكاميرا لمسح رمز QR",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    fun openQrCamera() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.navigateTo(com.example.model.ScreenType.QR_SCANNER)
+        } else {
+            qrCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -127,9 +137,7 @@ fun SendRadarScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
-                            qrScanLauncher.launch("image/*")
-                        },
+                        onClick = { openQrCamera() },
                         modifier = Modifier.testTag("scan_qr_btn")
                     ) {
                         Icon(
