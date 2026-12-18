@@ -150,7 +150,11 @@ fun ReceiveScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (uiState.isServerRunning) "خادم الاستلام يعمل على المنفذ 8888" else "جارٍ تشغيل خادم الاستلام…",
+                    text = when {
+                        uiState.isServerRunning -> "خادم الاستلام يعمل على المنفذ 8888"
+                        !uiState.serverError.isNullOrBlank() -> "تعذر تشغيل الاستلام: ${uiState.serverError}"
+                        else -> "جارٍ تشغيل خادم الاستلام…"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold
