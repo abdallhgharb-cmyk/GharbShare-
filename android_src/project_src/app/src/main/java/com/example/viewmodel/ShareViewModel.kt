@@ -280,6 +280,10 @@ class ShareViewModel(application: Application) : AndroidViewModel(application) {
         }
         transferServer?.setSharedFiles(_uiState.value.selectedFiles.toList())
         transferServer?.start(_uiState.value.deviceName)
+        // Become discoverable as a Wi-Fi Direct receiver for nearby Android phones.
+        wifiP2pDiscovery.createReceiveGroup { groupIp ->
+            _uiState.update { it.copy(localIp = groupIp, webShareUrl = "http://$groupIp:8888") }
+        }
     }
 
     fun stopReceiving() {
@@ -318,6 +322,19 @@ class ShareViewModel(application: Application) : AndroidViewModel(application) {
     fun connectAndSend(peer: PeerDevice) {
         val files = _uiState.value.selectedFiles.toList()
         if (files.isEmpty()) return
+
+        if (peer.ipAddress.isBlank()) {
+            val p2pDevice = wifiP2pDiscovery.discoveryState.value.discoveredDevices
+                .firstOrNull { it.deviceAddress == peer.id }
+            if (p2pDevice == null) {
+                _uiState.update { it.copy(serverError = "لم يعد الجهاز ظاهراً؛ أعد البحث عن الأجهزة القريبة") }
+                return
+            }
+            wifiP2pDiscovery.connectAndNegotiate(p2pDevice) { connectedPeer ->
+                connectAndSend(connectedPeer)
+            }
+            return
+        }
 
         com.example.data.SoundEffects.playStartSound()
 

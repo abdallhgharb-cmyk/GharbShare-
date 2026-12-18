@@ -8,6 +8,7 @@ import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pInfo
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import com.example.model.PeerDevice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
     }
 
     private var channel: WifiP2pManager.Channel? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val _discoveryState = MutableStateFlow(P2pDiscoveryState())
     val discoveryState: StateFlow<P2pDiscoveryState> = _discoveryState.asStateFlow()
@@ -94,8 +96,12 @@ class WifiP2pDiscoveryManager(private val context: Context) {
             manager.createGroup(ch, object : WifiP2pManager.ActionListener {
                 override fun onSuccess() {
                     requestNegotiatedConnectionInfo { info ->
-                        val ip = info.groupOwnerAddress?.hostAddress ?: "192.168.49.1"
-                        onGroupReady(ip)
+                        val ip = info.groupOwnerAddress?.hostAddress
+                        if (!ip.isNullOrBlank()) onGroupReady(ip)
+                        else _discoveryState.value = _discoveryState.value.copy(
+                            stage = P2pDiscoveryStage.ERROR,
+                            statusMessage = "تم إنشاء المجموعة لكن عنوان IP لم يصبح جاهزاً"
+                        )
                     }
                 }
 
@@ -132,9 +138,9 @@ class WifiP2pDiscoveryManager(private val context: Context) {
         try {
             manager.connect(ch, config, object : WifiP2pManager.ActionListener {
                 override fun onSuccess() {
-                    requestNegotiatedConnectionInfo { info ->
+                    awaitGroupInfo { info ->
                         val hostIp = info.groupOwnerAddress?.hostAddress
-                        if (!hostIp.isNullOrBlank()) {
+                        if (!hostIp.isNullOrBlank() && !info.isGroupOwner) {
                             val peer = PeerDevice(
                                 id = device.deviceAddress ?: hostIp,
                                 name = device.deviceName ?: "GharbShare P2P",
@@ -143,6 +149,11 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                                 deviceType = "Wi-Fi Direct (Android ${Build.VERSION.RELEASE})"
                             )
                             onConnected(peer)
+                        } else {
+                            _discoveryState.value = _discoveryState.value.copy(
+                                stage = P2pDiscoveryStage.ERROR,
+                                statusMessage = "اتصل Wi-Fi Direct لكن الجهاز المحلي أصبح مالك المجموعة؛ أعد المحاولة من هاتف الاستقبال"
+                            )
                         }
                     }
                 }
@@ -161,11 +172,16 @@ class WifiP2pDiscoveryManager(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun requestNegotiatedConnectionInfo(onInfo: (WifiP2pInfo) -> Unit) {
+        awaitGroupInfo(onInfo)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun awaitGroupInfo(onInfo: (WifiP2pInfo) -> Unit, attemptsLeft: Int = 30) {
         val manager = wifiP2pManager ?: return
         val ch = channel ?: return
         try {
             manager.requestConnectionInfo(ch) { info ->
-                if (info != null && info.groupFormed) {
+                if (info != null && info.groupFormed && info.groupOwnerAddress != null) {
                     val ownerIp = info.groupOwnerAddress?.hostAddress
                     _discoveryState.value = _discoveryState.value.copy(
                         stage = P2pDiscoveryStage.GROUP_CONNECTED,
@@ -174,10 +190,20 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                         statusMessage = "متصل عبر Wi-Fi Direct ($ownerIp)"
                     )
                     onInfo(info)
+                } else if (attemptsLeft > 0) {
+                    mainHandler.postDelayed({ awaitGroupInfo(onInfo, attemptsLeft - 1) }, 500L)
+                } else {
+                    _discoveryState.value = _discoveryState.value.copy(
+                        stage = P2pDiscoveryStage.ERROR,
+                        statusMessage = "انتهت مهلة انتظار اتصال Wi-Fi Direct"
+                    )
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            _discoveryState.value = _discoveryState.value.copy(
+                stage = P2pDiscoveryStage.ERROR,
+                statusMessage = e.localizedMessage ?: "تعذر قراءة معلومات اتصال Wi-Fi Direct"
+            )
         }
     }
 
@@ -200,24 +226,19 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                     }
                 )
 
-                // Negotiate Group Owner IP for available peers rather than fabricating static IPs
-                for (p2pDevice in list) {
-                    if (p2pDevice.status == WifiP2pDevice.CONNECTED) {
-                        requestNegotiatedConnectionInfo { info ->
-                            val hostIp = info.groupOwnerAddress?.hostAddress
-                            if (!hostIp.isNullOrBlank()) {
-                                onPeerDiscovered(
-                                    PeerDevice(
-                                        id = p2pDevice.deviceAddress ?: hostIp,
-                                        name = p2pDevice.deviceName ?: "GharbShare Peer",
-                                        ipAddress = hostIp,
-                                        port = 8888,
-                                        deviceType = "Wi-Fi Direct 5GHz"
-                                    )
-                                )
-                            }
-                        }
-                    }
+                // List every discovered peer. A peer does not need to be connected
+                // before the user can select it and begin Wi-Fi Direct negotiation.
+                list.forEach { p2pDevice ->
+                    val address = p2pDevice.deviceAddress ?: return@forEach
+                    onPeerDiscovered(
+                        PeerDevice(
+                            id = address,
+                            name = p2pDevice.deviceName?.takeIf { it.isNotBlank() } ?: "جهاز قريب",
+                            ipAddress = "",
+                            port = 8888,
+                            deviceType = "Wi-Fi Direct"
+                        )
+                    )
                 }
             }
         } catch (e: Exception) {
