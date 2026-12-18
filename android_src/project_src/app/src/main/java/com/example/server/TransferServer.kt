@@ -20,6 +20,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
@@ -29,6 +30,7 @@ class TransferServer(
     private val context: Context,
     private val mediaRepository: MediaRepository,
     private val port: Int = 8888,
+    private val onServerState: (Boolean, String?) -> Unit = { _, _ -> },
     private val onTransferUpdate: (TransferRecord) -> Unit
 ) {
     private var serverSocket: ServerSocket? = null
@@ -49,27 +51,36 @@ class TransferServer(
     }
 
     fun start(deviceName: String) {
-        if (isRunning) return
-        isRunning = true
+        if (serverJob?.isActive == true || isRunning) return
         serverJob = serverScope.launch {
+            var startupError: String? = null
             try {
-                serverSocket = ServerSocket(port).apply {
+                val socket = ServerSocket().apply {
                     reuseAddress = true
+                    bind(InetSocketAddress(port))
                 }
+                serverSocket = socket
+                isRunning = true
+                onServerState(true, null)
+
                 while (isActive && isRunning) {
                     try {
-                        val clientSocket = serverSocket?.accept() ?: break
+                        val clientSocket = socket.accept()
                         serverScope.launch {
                             handleClient(clientSocket, deviceName)
                         }
                     } catch (e: Exception) {
-                        if (!isRunning) break
+                        if (isRunning) startupError = e.localizedMessage
+                        break
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                startupError = e.localizedMessage ?: "تعذر تشغيل خادم الاستقبال على المنفذ $port"
             } finally {
-                stop()
+                isRunning = false
+                try { serverSocket?.close() } catch (_: Exception) {}
+                serverSocket = null
+                onServerState(false, startupError)
             }
         }
     }
@@ -82,6 +93,7 @@ class TransferServer(
         serverSocket = null
         serverJob?.cancel()
         serverJob = null
+        onServerState(false, null)
     }
 
     private suspend fun handleClient(socket: Socket, deviceName: String) = withContext(Dispatchers.IO) {
