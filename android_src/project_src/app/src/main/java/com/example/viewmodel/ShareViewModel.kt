@@ -33,6 +33,7 @@ data class ShareUiState(
     val localIp: String = "127.0.0.1",
     val serverPort: Int = 8888,
     val isServerRunning: Boolean = false,
+    val serverError: String? = null,
     val webShareUrl: String = "",
     val qrBitmap: ImageBitmap? = null,
     
@@ -259,7 +260,7 @@ class ShareViewModel(application: Application) : AndroidViewModel(application) {
                 localIp = ip,
                 webShareUrl = url,
                 qrBitmap = qr,
-                isServerRunning = true
+                serverError = null
             )
         }
 
@@ -267,7 +268,12 @@ class ShareViewModel(application: Application) : AndroidViewModel(application) {
             transferServer = TransferServer(
                 context = getApplication(),
                 mediaRepository = mediaRepository,
-                port = 8888
+                port = 8888,
+                onServerState = { running, error ->
+                    _uiState.update { state ->
+                        state.copy(isServerRunning = running, serverError = error)
+                    }
+                }
             ) { record ->
                 handleTransferUpdate(record)
             }
