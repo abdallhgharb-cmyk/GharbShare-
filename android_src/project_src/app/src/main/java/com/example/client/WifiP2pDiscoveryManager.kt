@@ -180,7 +180,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
         val manager = wifiP2pManager ?: return
         val ch = channel ?: return
         try {
-            manager.requestConnectionInfo(ch) { info ->
+            manager.requestConnectionInfo(ch, WifiP2pManager.ConnectionInfoListener { info ->
                 if (info != null && info.groupFormed && info.groupOwnerAddress != null) {
                     val ownerIp = info.groupOwnerAddress?.hostAddress
                     _discoveryState.value = _discoveryState.value.copy(
@@ -198,7 +198,7 @@ class WifiP2pDiscoveryManager(private val context: Context) {
                         statusMessage = "انتهت مهلة انتظار اتصال Wi-Fi Direct"
                     )
                 }
-            }
+            })
         } catch (e: Exception) {
             _discoveryState.value = _discoveryState.value.copy(
                 stage = P2pDiscoveryStage.ERROR,
